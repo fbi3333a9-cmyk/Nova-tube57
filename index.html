@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>NOVA TUBE</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d32;--muted:#aab4ca;--accent:#8b5cf6;--line:#29344d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 16px;background:#111a2e;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.brand{font-size:25px;font-weight:900;letter-spacing:1px;color:#c4b5fd}.sub{color:var(--muted);font-size:13px;margin-top:3px}
+main{max-width:900px;margin:auto;padding:16px}.tools{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+input,select{font:inherit;border-radius:12px;border:1px solid var(--line);padding:11px 13px;background:var(--panel);color:white}
+input[type=search]{flex:1;min-width:180px}.upload{display:inline-block;padding:12px 15px;border-radius:12px;background:var(--accent);font-weight:700;cursor:pointer}
+#videoInput{display:none}.notice{font-size:13px;color:var(--muted);line-height:1.5;background:#111a2e;padding:12px;border-radius:12px;margin:12px 0}
+#status{color:#c4b5fd;font-size:14px;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.card video{width:100%;aspect-ratio:16/9;background:#000;display:block}.info{padding:11px}.name{font-weight:700;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin:5px 0 9px}.empty{color:var(--muted);text-align:center;padding:35px 10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+<header><div class="brand">▶ NOVA TUBE</div><div class="sub">La tua community video</div></header>
+<main>
+<div class="tools">
+<input id="search" type="search" placeholder="Cerca un video..." aria-label="Cerca video">
+<select id="category" aria-label="Filtra categoria"><option value="Tutti">Tutte le categorie</option><option>Gaming</option><option>Musica</option><option>Sport</option><option>Intrattenimento</option><option>Altro</option></select>
+<label class="upload" for="videoInput">＋ Carica video</label>
+<input id="videoInput" type="file" accept="video/*" multiple>
+</div>
+<div class="notice"><strong>Limite di NOVA TUBE:</strong> il programma non imposta un limite fisso di 100 MB. Puoi provare a selezionare video più grandi, ma la riuscita dipende dalla memoria e dai limiti del telefono e del browser. I video sono riprodotti localmente: non vengono caricati su Internet né condivisi e possono sparire quando chiudi la pagina.</div>
+<div id="status" role="status">Nessun video caricato.</div>
+<section id="videos" class="grid"><div class="empty">I tuoi video appariranno qui.<br>Premi “Carica video” per iniziare!</div></section>
+</main>
+<footer>NOVA TUBE · Creato da te 💜</footer>
+<script>
+const input=document.getElementById('videoInput'),videos=document.getElementById('videos'),status=document.getElementById('status'),search=document.getElementById('search'),category=document.getElementById('category');
+let items=[];
+const formatSize=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(1)+' MB';
+input.addEventListener('change',()=>{
+ const files=[...input.files].filter(f=>f.type.startsWith('video/'));
+ if(!files.length){status.textContent='Seleziona uno o più file video.';return;}
+ files.forEach(file=>items.unshift({file,url:URL.createObjectURL(file),name:file.name,category:'Altro'}));
+ status.textContent=files.length+' video aggiunto/i. Dimensione totale: '+formatSize(files.reduce((s,f)=>s+f.size,0))+'.';
+ input.value='';render();
+});
+function render(){
+ const q=search.value.trim().toLowerCase(),c=category.value,filtered=items.filter(v=>v.name.toLowerCase().includes(q)&&(c==='Tutti'||v.category===c));
+ videos.replaceChildren();
+ if(!filtered.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Nessun video trovato.';videos.append(empty);return;}
+ filtered.forEach(item=>{
+  const card=document.createElement('article');card.className='card';
+  const video=document.createElement('video');video.src=item.url;video.controls=true;video.preload='metadata';video.playsInline=true;
+  const info=document.createElement('div');info.className='info';
+  const name=document.createElement('div');name.className='name';name.textContent=item.name;
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=formatSize(item.file.size)+' · '+item.category;
+  const select=document.createElement('select');select.setAttribute('aria-label','Categoria del video');
+  ['Gaming','Musica','Sport','Intrattenimento','Altro'].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;o.selected=c===item.category;select.append(o);});
+  select.addEventListener('change',()=>{item.category=select.value;render();});
+  info.append(name,meta,select);card.append(video,info);videos.append(card);
+ });
+}
+search.addEventListener('input',render);category.addEventListener('change',render);
+window.addEventListener('beforeunload',()=>items.forEach(v=>URL.revokeObjectURL(v.url)));
+</script>
+</body>
+</html>
